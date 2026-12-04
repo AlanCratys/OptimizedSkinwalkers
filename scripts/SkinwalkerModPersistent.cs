@@ -5,7 +5,6 @@
     using System.Collections;
     using System.Collections.Generic;
     using System.IO;
-    using Unity.Netcode;
     using UnityEngine;
     using UnityEngine.Networking;
     using static UnityEngine.Networking.UnityWebRequest;
@@ -14,8 +13,8 @@
     {
         private const int MAX_CACHED_AUDIO = 200;
 
-        private List<AudioClip> cachedRecordedAudio = new();
-        private List<AudioClip> cachedCustomAudio = new();
+        private readonly List<AudioClip> cachedRecordedAudio = new();
+        private readonly List<AudioClip> cachedCustomAudio = new();
         private RoundManager roundManager;
 
         private bool isCleaningAudioCache;
@@ -44,16 +43,17 @@
             else if (Instance != this)
             {
                 Destroy(this);
+                return;
             }
 
             SkinwalkerLogger.Log("SkinwalkerModPersistent Initialized");
             SkinwalkerLogger.Log($"IsVoiceRecordingEnabled {IsVoiceRecordingEnabled}");
             SkinwalkerLogger.Log($"AreCustomSoundsEnabled {AreCustomSoundsEnabled}");
 
-            transform.position = Vector3.zero; //TODO :: Probably useless, but who knows
+            transform.position = Vector3.zero;
 
-            recordedAudioFolderPath = Path.Combine(Application.dataPath, "..", "Dissonance_Diagnostics");
-            customAudioFolderPath = Path.Combine(Application.dataPath, "..", "Custom_Sounds");
+            recordedAudioFolderPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Dissonance_Diagnostics"));
+            customAudioFolderPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Custom_Sounds"));
             InitializeAudioFolders();
 
             folderScanRate = Mathf.Max(SkinwalkerConfig.DEFAULT_FOLDER_SCAN_INTERVAL, SkinwalkerConfig.TimeForFileCaching.Value);
@@ -67,7 +67,7 @@
         private void Update()
         {
             if ((IsVoiceRecordingEnabled && !recordedFolderCreated) ||
-                AreCustomSoundsEnabled && !customFolderCreated)
+                (AreCustomSoundsEnabled && !customFolderCreated))
             {
                 return;
             }
@@ -88,16 +88,23 @@
 
             if (!SkinwalkerConfig.KeepFilesBetweenSessions.Value && Directory.Exists(recordedAudioFolderPath))
             {
-                Directory.Delete(recordedAudioFolderPath, recursive: true);
+                try
+                {
+                    Directory.Delete(recordedAudioFolderPath, recursive: true);
+                }
+                catch (Exception ex)
+                {
+                    SkinwalkerLogger.LogWarning($"Could not clean up {recordedAudioFolderPath} on quit: {ex.Message}");
+                }
             }
         }
 
         private void HandleRoundManagerState()
         {
-            if (roundManager == null && RoundManager.Instance != null)
+            if (roundManager != RoundManager.Instance)
             {
                 roundManager = RoundManager.Instance;
-                skinwalkerCheckedCount = RoundManager.Instance.SpawnedEnemies.Count;
+                skinwalkerCheckedCount = 0;
             }
         }
 
@@ -118,7 +125,7 @@
             {
                 foreach (EnemyAI enemy in RoundManager.Instance.SpawnedEnemies)
                 {
-                    if (IsEnemyEnabled(enemy) && !enemy.TryGetComponent<SkinwalkerBehaviour>(out _))
+                    if (enemy != null && IsEnemyEnabled(enemy) && !enemy.TryGetComponent<SkinwalkerBehaviour>(out _))
                     {
                         enemy.gameObject.AddComponent<SkinwalkerBehaviour>().Initialize(enemy);
                     }
@@ -138,7 +145,15 @@
                 }
                 else if (!SkinwalkerConfig.KeepFilesBetweenSessions.Value)
                 {
-                    Directory.Delete(recordedAudioFolderPath, true);
+                    try
+                    {
+                        Directory.Delete(recordedAudioFolderPath, true);
+                    }
+                    catch (Exception ex)
+                    {
+                        SkinwalkerLogger.LogWarning($"Failed to clear previous recordings: {ex.Message}");
+                    }
+
                     Directory.CreateDirectory(recordedAudioFolderPath);
                 }
             }
@@ -189,7 +204,12 @@
 
         private void ScanThenCacheWavFiles(string path, List<AudioClip> cacheList, bool deleteAfterCaching)
         {
-            string[] audioFilePaths = Directory.GetFiles(path);
+            if (!Directory.Exists(path))
+            {
+                return;
+            }
+
+            string[] audioFilePaths = Directory.GetFiles(path, "*.wav");
 
             if (audioFilePaths.Length > 0)
             {
@@ -205,69 +225,95 @@
                 return false;
             }
 
-            if (SkinwalkerNetworkManager.Instance.NetworkVariablesDict.TryGetValue(enemy.GetType(), out NetworkVariable<bool> networkVariable))
+            SkinwalkerNetworkManager netManager = SkinwalkerNetworkManager.Instance;
+            Type enemyType = enemy.GetType();
+
+            if (netManager != null && netManager.EnemyEnabledDict.TryGetValue(enemyType, out bool syncedEnabled))
             {
-                return networkVariable.Value;
+                return syncedEnabled;
             }
-            else if (enemy.enemyType != null)
+
+            if (netManager == null && SkinwalkerConfig.EnemyEntries.TryGetValue(enemyType, out EnemyConfigEntry localEntry))
             {
-                if (enemy.enemyType.isOutsideEnemy && !SkinwalkerNetworkManager.Instance.OutsideModdedEnemies.Value)
-                {
-                    return false;
-                }
-                
-                if (!enemy.enemyType.isOutsideEnemy && !SkinwalkerNetworkManager.Instance.InsideModdedEnemies.Value)
+                return localEntry.configEntry.Value;
+            }
+
+            bool insideAllowed = netManager != null ? netManager.InsideModdedEnemies : SkinwalkerConfig.InsideModdedEnemies.Value;
+            bool outsideAllowed = netManager != null ? netManager.OutsideModdedEnemies : SkinwalkerConfig.OutsideModdedEnemies.Value;
+            bool daytimeAllowed = netManager != null ? netManager.DayTimeModdedEnemies : SkinwalkerConfig.DayTimeModdedEnemies.Value;
+            bool nighttimeAllowed = netManager != null ? netManager.NightTimeModdedEnemies : SkinwalkerConfig.NightTimeModdedEnemies.Value;
+            bool unspecifiedAllowed = netManager != null ? netManager.UnspecifiedModdedEnemies : SkinwalkerConfig.UnspecifiedModdedEnemies.Value;
+
+            if (enemy.enemyType != null)
+            {
+                if (enemy.enemyType.isOutsideEnemy && !outsideAllowed)
                 {
                     return false;
                 }
 
-                if (enemy.enemyType.isDaytimeEnemy && !SkinwalkerNetworkManager.Instance.DayTimeModdedEnemies.Value)
+                if (!enemy.enemyType.isOutsideEnemy && !insideAllowed)
                 {
                     return false;
                 }
 
-                if (!enemy.enemyType.isDaytimeEnemy && !SkinwalkerNetworkManager.Instance.NightTimeModdedEnemies.Value)
+                if (enemy.enemyType.isDaytimeEnemy && !daytimeAllowed)
+                {
+                    return false;
+                }
+
+                if (!enemy.enemyType.isDaytimeEnemy && !nighttimeAllowed)
                 {
                     return false;
                 }
 
                 return true;
             }
-            else
-            {
-                return SkinwalkerNetworkManager.Instance.UnspecifiedModdedEnemies.Value;
-            }
+
+            return unspecifiedAllowed;
         }
 
         private IEnumerator CacheWavFile(string[] paths, List<AudioClip> referencedList, bool deleteAfterCaching)
         {
             foreach (string path in paths)
             {
-                UnityWebRequest request = UnityWebRequestMultimedia.GetAudioClip(path, AudioType.WAV);
-                yield return request.SendWebRequest(); //TODO :: Do we need to yield for this?
-
-                while (request.result == Result.InProgress)
+                if (!File.Exists(path))
                 {
-                    yield return null;
-                }
-
-                if (request.result != Result.Success)
-                {
-                    SkinwalkerLogger.LogWarning($"Request failed for file at path: {path}\n Request Result: {request.result}");
                     continue;
                 }
 
-                AudioClip audioClip = DownloadHandlerAudioClip.GetContent(request);
-                if (!deleteAfterCaching || audioClip.length > 0.9f)
+                string fileUri = new Uri(Path.GetFullPath(path)).AbsoluteUri;
+                using (UnityWebRequest request = UnityWebRequestMultimedia.GetAudioClip(fileUri, AudioType.WAV))
                 {
-                    referencedList.Add(audioClip);
+                    yield return request.SendWebRequest();
+
+                    if (request.result != Result.Success)
+                    {
+                        SkinwalkerLogger.LogWarning($"Request failed for file at path: {path}\n Request Result: {request.result}");
+                        continue;
+                    }
+
+                    AudioClip audioClip = DownloadHandlerAudioClip.GetContent(request);
+                    if (audioClip != null && (!deleteAfterCaching || audioClip.length > 0.9f))
+                    {
+                        referencedList.Add(audioClip);
+                    }
                 }
 
                 if (deleteAfterCaching)
                 {
-                    File.Delete(path);
+                    try
+                    {
+                        File.Delete(path);
+                    }
+                    catch (IOException)
+                    {
+                        // File may still be held open by Dissonance; it will be picked up on the next scan.
+                    }
+                    catch (Exception ex)
+                    {
+                        SkinwalkerLogger.LogWarning($"Failed to delete cached wav file {path}: {ex.Message}");
+                    }
                 }
-                request.Dispose();
             }
 
             if (!isCleaningAudioCache && cachedRecordedAudio.Count > MAX_CACHED_AUDIO)
@@ -290,7 +336,6 @@
 
             if (IsVoiceRecordingEnabled && AreCustomSoundsEnabled)
             {
-                //TODO :: Rolling a float between 0 and 1 seemed to give strange odds. Using ints for now.
                 float random = UnityEngine.Random.Range(SkinwalkerConfig.CUSTOM_SOUND_FREQUENCY_MIN, SkinwalkerConfig.CUSTOM_SOUND_FREQUENCY_MAX + 1);
                 removeOncePlayed = random > SkinwalkerConfig.CustomSoundFrequency.Value;
                 chosenList = removeOncePlayed ? cachedRecordedAudio : cachedCustomAudio;
@@ -321,7 +366,7 @@
 
             if (audioClip == null)
             {
-                SkinwalkerLogger.LogWarning($"TryGetSample.audioClip was null");
+                SkinwalkerLogger.LogWarning("TryGetSample.audioClip was null");
                 return false;
             }
 

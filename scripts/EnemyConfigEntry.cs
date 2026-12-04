@@ -21,7 +21,7 @@
 
         public void SetConfigEntry(ConfigFile configFile, string sectionName, string description = "")
         {
-            configEntry = configFile.Bind(sectionName, cleanedName, defaultValue, "");
+            configEntry = configFile.Bind(sectionName, cleanedName, defaultValue, description);
         }
 
         private string GetNameForType(Type type)
@@ -34,23 +34,30 @@
                 nameof(SandSpiderAI) => "Bunker Spider",
                 nameof(ButlerEnemyAI) => "Butler",
                 nameof(ButlerBeesEnemyAI) => "Butler Bees",
+                nameof(CadaverBloomAI) => "Cadaver Bloom",
+                nameof(CadaverGrowthAI) => "Cadaver Growth",
                 nameof(SpringManAI) => "Coil-Head",
                 nameof(RedLocustBees) => "Circuit Bees",
                 nameof(SandWormAI) => "Earth Leviathan",
                 nameof(MouthDogAI) => "Eyeless Dog",
                 nameof(ForestGiantAI) => "Forest Keeper",
                 nameof(DressGirlAI) => "Ghost Girl",
+                nameof(GiantKiwiAI) => "Giant Sapsucker",
                 nameof(HoarderBugAI) => "Hoarding Bug",
                 nameof(BlobAI) => "Hydrogere",
                 nameof(JesterAI) => "Jester",
                 nameof(BushWolfEnemy) => "Kidnapper Fox",
+                nameof(LassoManAI) => "Lasso Man",
+                nameof(CaveDwellerAI) => "Maneater",
                 nameof(DoublewingAI) => "Manticoil",
                 nameof(MaskedPlayerEnemy) => "Masked",
                 nameof(NutcrackerEnemyAI) => "Nutcracker",
                 nameof(RadMechAI) => "Old Bird",
+                nameof(PumaAI) => "Puma",
                 nameof(DocileLocustBeesAI) => "Roaming Locusts",
                 nameof(CentipedeAI) => "Snare Flea",
                 nameof(PufferAI) => "Spore Lizard",
+                nameof(StingrayAI) => "Stingray",
                 nameof(CrawlerAI) => "Thumper",
                 nameof(FlowerSnakeEnemy) => "Tulip Snake",
                 _ => GetFixedEnemyName(type.Name)
@@ -63,18 +70,22 @@
             stringBuilder.Replace("AI", "");
             stringBuilder.Replace("Enemy", "");
 
-            string cleanedName = stringBuilder.ToString();
+            string cleaned = stringBuilder.ToString();
+            if (string.IsNullOrEmpty(cleaned))
+            {
+                return name;
+            }
 
             stringBuilder = new StringBuilder();
-            stringBuilder.Append(cleanedName[0]);
+            stringBuilder.Append(cleaned[0]);
 
-            for (int i = 1; i < cleanedName.Length; i++)
+            for (int i = 1; i < cleaned.Length; i++)
             {
-                if (char.IsUpper(cleanedName[i]))
+                if (char.IsUpper(cleaned[i]))
                 {
                     stringBuilder.Append(' ');
                 }
-                stringBuilder.Append(cleanedName[i]);
+                stringBuilder.Append(cleaned[i]);
             }
 
             return stringBuilder.ToString();
@@ -85,7 +96,7 @@
             switch (type.Name)
             {
                 case nameof(DoublewingAI):
-                case nameof (DocileLocustBeesAI):
+                case nameof(DocileLocustBeesAI):
                     return false;
                 default:
                     return true;

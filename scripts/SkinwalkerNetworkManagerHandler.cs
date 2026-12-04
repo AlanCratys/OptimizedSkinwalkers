@@ -1,35 +1,44 @@
 ﻿namespace OptimizedSkinwalkers
 {
-    using Unity.Netcode;
     using UnityEngine;
     using UnityEngine.SceneManagement;
 
-    public class SkinwalkerNetworkManagerHandler
+    public static class SkinwalkerNetworkManagerHandler
     {
         private static GameObject networkManagerInstance;
-        private static bool initializationSuccessful;
 
-        public static bool TryClientConnectInitializer(Scene sceneName)
+        public static void OnSceneLoaded(Scene scene, LoadSceneMode _)
         {
-            initializationSuccessful = false;
-            ClientConnectInitializer(sceneName, default);
-            return initializationSuccessful;
+            if (scene.name == "SampleSceneRelay")
+            {
+                EnsureInstance();
+                SkinwalkerNetworkManager.Instance.InitializeForLobby();
+            }
+            else if (scene.name == "MainMenu" && SkinwalkerNetworkManager.Instance != null)
+            {
+                SkinwalkerNetworkManager.Instance.CleanupForMenu();
+            }
         }
 
-        public static void ClientConnectInitializer(Scene sceneName, LoadSceneMode _)
+        private static void EnsureInstance()
         {
-            if (sceneName.name == "SampleSceneRelay")
+            if (SkinwalkerNetworkManager.Instance != null)
             {
-                networkManagerInstance = new GameObject("SkinwalkerNetworkManager");
-                networkManagerInstance.AddComponent<NetworkObject>();
-                networkManagerInstance.AddComponent<SkinwalkerNetworkManager>();
-
-                networkManagerInstance.hideFlags = HideFlags.HideAndDontSave;
-                Object.DontDestroyOnLoad(networkManagerInstance);
-
-                initializationSuccessful = true;
-                SkinwalkerLogger.Log("Initialized SkinwalkerNetworkManager");
+                return;
             }
+
+            if (networkManagerInstance != null)
+            {
+                Object.Destroy(networkManagerInstance);
+                networkManagerInstance = null;
+            }
+
+            networkManagerInstance = new GameObject("SkinwalkerNetworkManager");
+            networkManagerInstance.AddComponent<SkinwalkerNetworkManager>();
+            networkManagerInstance.hideFlags = HideFlags.HideAndDontSave;
+            Object.DontDestroyOnLoad(networkManagerInstance);
+
+            SkinwalkerLogger.Log("Initialized SkinwalkerNetworkManager");
         }
     }
 }

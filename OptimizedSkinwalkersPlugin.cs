@@ -2,22 +2,16 @@
 {
     using BepInEx;
     using Dissonance;
-    using HarmonyLib;
     using System;
-    using System.Collections.Generic;
-    using System.Reflection;
-    using Unity.Netcode;
     using UnityEngine;
     using UnityEngine.SceneManagement;
 
-    //PluginInfo's values are set based on the .csproj values:
-    //AssemblyName AND Version
+    // PluginInfo's values are set based on the .csproj values:
+    // AssemblyName AND Version
     [BepInPlugin(PluginInfo.PLUGIN_GUID, PluginInfo.PLUGIN_NAME, PluginInfo.PLUGIN_VERSION)]
     public class OptimizedSkinwalkersPlugin : BaseUnityPlugin
     {
-        private readonly Harmony harmony = new Harmony(PluginInfo.PLUGIN_GUID);
-
-        public static OptimizedSkinwalkersPlugin Instance;
+        public static OptimizedSkinwalkersPlugin Instance { get; private set; }
 
         private void Awake()
         {
@@ -31,50 +25,26 @@
                 return;
             }
 
-            harmony.PatchAll(Assembly.GetExecutingAssembly());
-            InvokeAssemblyMethods();
-
             SkinwalkerLogger.Initialize(PluginInfo.PLUGIN_GUID);
             SkinwalkerLogger.Log($"SKINWALKER MOD STARTING UP {PluginInfo.PLUGIN_VERSION}");
 
             SkinwalkerConfig.InitConfig(Config);
 
-            if (SkinwalkerConfig.VoiceLineFrequency.Value == 0f)
+            if (SkinwalkerConfig.VoiceLineFrequency.Value <= 0f)
             {
-                SkinwalkerLogger.LogWarning("VoiceLineFrequency set to 0. Aborting mod initialization");
+                SkinwalkerLogger.LogWarning("VoiceLineFrequency set to <= 0. Aborting mod initialization");
                 return;
             }
 
-            InitializeNetworkVariableSerializationTypes();
             CreateSkinwalkerModPersistent();
             SetDissonanceLogLevel();
 
-            SceneManager.sceneLoaded += SkinwalkerNetworkManagerHandler.ClientConnectInitializer;
+            SceneManager.sceneLoaded += SkinwalkerNetworkManagerHandler.OnSceneLoaded;
         }
 
-        private void InvokeAssemblyMethods()
+        private void OnDestroy()
         {
-            Type[] types = Assembly.GetExecutingAssembly().GetTypes();
-            foreach (Type type in types)
-            {
-                MethodInfo[] methods = type.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic);
-                foreach (MethodInfo methodInfo in methods)
-                {
-                    object[] customAttributes = methodInfo.GetCustomAttributes(typeof(RuntimeInitializeOnLoadMethodAttribute), inherit: false);
-                    if (customAttributes.Length != 0)
-                    {
-                        methodInfo.Invoke(null, null);
-                    }
-                }
-            }
-        }
-
-        private void InitializeNetworkVariableSerializationTypes()
-        {
-            NetworkVariableSerializationTypes.InitializeSerializer_UnmanagedByMemcpy<bool>();
-            NetworkVariableSerializationTypes.InitializeEqualityChecker_UnmanagedIEquatable<bool>();
-            NetworkVariableSerializationTypes.InitializeSerializer_UnmanagedByMemcpy<float>();
-            NetworkVariableSerializationTypes.InitializeEqualityChecker_UnmanagedIEquatable<float>();
+            SceneManager.sceneLoaded -= SkinwalkerNetworkManagerHandler.OnSceneLoaded;
         }
 
         private void SetDissonanceLogLevel()
@@ -94,7 +64,7 @@
         {
             GameObject modPersistent = new("Skinwalker Mod");
             modPersistent.AddComponent<SkinwalkerModPersistent>();
-            modPersistent.hideFlags = (HideFlags)61;
+            modPersistent.hideFlags = HideFlags.HideAndDontSave;
             DontDestroyOnLoad(modPersistent);
         }
     }

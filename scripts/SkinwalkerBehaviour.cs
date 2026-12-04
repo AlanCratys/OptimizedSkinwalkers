@@ -1,7 +1,5 @@
 ﻿namespace OptimizedSkinwalkers
 {
-    using System;
-    using System.Reflection;
     using UnityEngine;
 
     public class SkinwalkerBehaviour : MonoBehaviour
@@ -37,6 +35,7 @@
             if (StartOfRound.Instance == null ||
                 StartOfRound.Instance.localPlayerController == null ||
                 StartOfRound.Instance.spectateCamera == null ||
+                SkinwalkerModPersistent.Instance == null ||
                 ai == null ||
                 ai.isEnemyDead ||
                 audioSource == null)
@@ -53,7 +52,10 @@
                 }
             }
 
-            Vector3 listenerPosition = StartOfRound.Instance.localPlayerController.isPlayerDead ? StartOfRound.Instance.spectateCamera.transform.position : StartOfRound.Instance.localPlayerController.transform.position;
+            Vector3 listenerPosition = StartOfRound.Instance.localPlayerController.isPlayerDead
+                ? StartOfRound.Instance.spectateCamera.transform.position
+                : StartOfRound.Instance.localPlayerController.transform.position;
+
             if (Vector3.Distance(listenerPosition, transform.position) < MAX_DIST &&
                 SkinwalkerModPersistent.Instance.TryGetSample(out AudioClip sample))
             {
@@ -63,21 +65,18 @@
 
         private void SetNextTime()
         {
-            float random = UnityEngine.Random.Range(PLAY_INTERVAL_MIN, PLAY_INTERVAL_MAX);
-            nextTimeToPlayAudio = Time.time + random / SkinwalkerNetworkManager.Instance.VoiceLineFrequency.Value;
-        }
+            float frequency = SkinwalkerNetworkManager.Instance != null
+                ? SkinwalkerNetworkManager.Instance.VoiceLineFrequency
+                : SkinwalkerConfig.VoiceLineFrequency.Value;
 
-        //TODO :: Needed?
-        private T CopyComponent<T>(T original, GameObject destination) where T : Component
-        {
-            Type type = original.GetType();
-            Component addedComponent = destination.AddComponent(type);
-            FieldInfo[] fields = type.GetFields();
-            foreach (FieldInfo fieldInfo in fields)
+            if (frequency <= 0f)
             {
-                fieldInfo.SetValue(addedComponent, fieldInfo.GetValue(original));
+                nextTimeToPlayAudio = float.PositiveInfinity;
+                return;
             }
-            return addedComponent is T converted ? converted : null;
+
+            float random = Random.Range(PLAY_INTERVAL_MIN, PLAY_INTERVAL_MAX);
+            nextTimeToPlayAudio = Time.time + random / frequency;
         }
     }
 }
