@@ -1,4 +1,4 @@
-# SkinwalkersRebuild_V81
+# SkinwalkersCompat_V81
 
 **The monsters have learned how to mimic the voices of your friends** - rebuilt, fixed, and updated for **Lethal Company V81** (`Unity 2022.3.62f2`).
 
@@ -67,5 +67,5 @@ Configure via your mod manager (Gale / r2modman) or manually edit `BepInEx/confi
 
 - Original **Skinwalkers** mod by **RugbugRedfern** ([Thunderstore](https://thunderstore.io/c/lethal-company/p/RugbugRedfern/Skinwalkers/))
 - **OptimizedSkinwalkers** fork by **LynxDev** ([GitHub](https://github.com/lynxcool/OptimizedSkinwalkers) / [Thunderstore](https://thunderstore.io/c/lethal-company/p/LynxDev/OptimizedSkinwalkers/))
-- **SkinwalkersRebuild_V81** maintained by **AlanCratys** ([GitHub](https://github.com/AlanCratys/OptimizedSkinwalkers))
+- **SkinwalkersCompat_V81** maintained by **AlanCratys** ([GitHub](https://github.com/AlanCratys/OptimizedSkinwalkers))
 - Licensed under **GNU Affero General Public License v3.0 (AGPL-3.0)** - see `LICENSE`.
