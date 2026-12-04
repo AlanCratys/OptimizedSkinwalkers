@@ -1,0 +1,10 @@
+# Changelog
+
+## 2.1.0
+- Recompiled for **Lethal Company V81** (`Unity 2022.3.62f2`, `BepInEx 5.4.23+`).
+- Fixed config settings and host-to-client synchronization by replacing the unspawned `NetworkObject` with Netcode `CustomMessagingManager` named messages (vanilla-client safe).
+- Fixed `DontDestroyOnLoad` object leak when repeatedly entering and leaving lobbies.
+- Added `Modded Enemies Whitelist` and `Modded Enemies Blacklist` config options (with host sync and one-time `LogOutput.log` modded enemy name logging).
+- Added readable config names for V60–V81 vanilla enemies (`Maneater`, `Giant Sapsucker`, `Cadaver Bloom`, `Cadaver Growth`, `Puma`, `Stingray`, `Lasso Man`).
+- Fixed `UnityWebRequest` disposal leaks, `file:///` URI handling, Windows WAV deletion lock exceptions, divide-by-zero guard on `VoiceLineFrequency`, and round-reset enemy counter.
+- Removed unused dead code (`SceneLoadingHandler.cs`) and outdated prebuilt binaries.

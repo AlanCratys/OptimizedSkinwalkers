@@ -1,0 +1,9 @@
+{
+  "name": "SkinwalkersRebuild_V81",
+  "version_number": "2.1.0",
+  "website_url": "https://github.com/AlanCratys/OptimizedSkinwalkers",
+  "description": "Rebuilt and fixed OptimizedSkinwalkers for Lethal Company V81: working host-to-client config sync, V60-V81 enemy support, and manual modded enemy whitelist/blacklist.",
+  "dependencies": [
+    "BepInEx-BepInExPack-5.4.2100"
+  ]
+}
