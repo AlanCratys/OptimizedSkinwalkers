@@ -18,6 +18,10 @@
         public bool NightTimeModdedEnemies { get; private set; }
         public bool UnspecifiedModdedEnemies { get; private set; }
         public float VoiceLineFrequency { get; private set; }
+        public string ModdedEnemiesWhitelistRaw { get; private set; } = "";
+        public string ModdedEnemiesBlacklistRaw { get; private set; } = "";
+        public HashSet<string> ModdedEnemiesWhitelist { get; private set; } = new(StringComparer.OrdinalIgnoreCase);
+        public HashSet<string> ModdedEnemiesBlacklist { get; private set; } = new(StringComparer.OrdinalIgnoreCase);
 
         public static SkinwalkerNetworkManager Instance { get; private set; }
 
@@ -78,6 +82,10 @@
             DayTimeModdedEnemies = SkinwalkerConfig.DayTimeModdedEnemies.Value;
             NightTimeModdedEnemies = SkinwalkerConfig.NightTimeModdedEnemies.Value;
             UnspecifiedModdedEnemies = SkinwalkerConfig.UnspecifiedModdedEnemies.Value;
+            ModdedEnemiesWhitelistRaw = SkinwalkerConfig.ModdedEnemiesWhitelist.Value ?? "";
+            ModdedEnemiesBlacklistRaw = SkinwalkerConfig.ModdedEnemiesBlacklist.Value ?? "";
+            ModdedEnemiesWhitelist = SkinwalkerConfig.ParseEnemyNameList(ModdedEnemiesWhitelistRaw);
+            ModdedEnemiesBlacklist = SkinwalkerConfig.ParseEnemyNameList(ModdedEnemiesBlacklistRaw);
 
             EnemyEnabledDict.Clear();
             foreach (EnemyConfigEntry entry in SkinwalkerConfig.EnemyEntries.Values)
@@ -180,6 +188,8 @@
                 writer.WriteValueSafe(DayTimeModdedEnemies);
                 writer.WriteValueSafe(NightTimeModdedEnemies);
                 writer.WriteValueSafe(UnspecifiedModdedEnemies);
+                writer.WriteValueSafe(ModdedEnemiesWhitelistRaw ?? "");
+                writer.WriteValueSafe(ModdedEnemiesBlacklistRaw ?? "");
                 writer.WriteValueSafe(EnemyEnabledDict.Count);
 
                 foreach (KeyValuePair<Type, bool> kvp in EnemyEnabledDict)
@@ -207,6 +217,8 @@
                 reader.ReadValueSafe(out bool daytime);
                 reader.ReadValueSafe(out bool nighttime);
                 reader.ReadValueSafe(out bool unspecified);
+                reader.ReadValueSafe(out string whitelistRaw);
+                reader.ReadValueSafe(out string blacklistRaw);
                 reader.ReadValueSafe(out int enemyCount);
 
                 VoiceLineFrequency = frequency;
@@ -215,6 +227,10 @@
                 DayTimeModdedEnemies = daytime;
                 NightTimeModdedEnemies = nighttime;
                 UnspecifiedModdedEnemies = unspecified;
+                ModdedEnemiesWhitelistRaw = whitelistRaw ?? "";
+                ModdedEnemiesBlacklistRaw = blacklistRaw ?? "";
+                ModdedEnemiesWhitelist = SkinwalkerConfig.ParseEnemyNameList(ModdedEnemiesWhitelistRaw);
+                ModdedEnemiesBlacklist = SkinwalkerConfig.ParseEnemyNameList(ModdedEnemiesBlacklistRaw);
 
                 Dictionary<string, Type> typeByName = new(SkinwalkerConfig.EnemyEntries.Count);
                 foreach (Type enemyType in SkinwalkerConfig.EnemyEntries.Keys)

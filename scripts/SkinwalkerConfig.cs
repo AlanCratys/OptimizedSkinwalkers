@@ -32,6 +32,8 @@ namespace OptimizedSkinwalkers
         public static ConfigEntry<bool> DayTimeModdedEnemies;
         public static ConfigEntry<bool> NightTimeModdedEnemies;
         public static ConfigEntry<bool> UnspecifiedModdedEnemies;
+        public static ConfigEntry<string> ModdedEnemiesWhitelist;
+        public static ConfigEntry<string> ModdedEnemiesBlacklist;
 
         public static void InitConfig(ConfigFile configFile)
         {
@@ -69,6 +71,65 @@ namespace OptimizedSkinwalkers
             DayTimeModdedEnemies = configFile.Bind(MONSTER_VOICES, "Modded Enemies (Day Time)", DEFAULT_DAYTIME_ENEMIES);
             NightTimeModdedEnemies = configFile.Bind(MONSTER_VOICES, "Modded Enemies (Night Time)", DEFAULT_NIGHTTIME_ENEMIES);
             UnspecifiedModdedEnemies = configFile.Bind(MONSTER_VOICES, "Modded Enemies (Unspecified)", DEFAULT_UNSPECIFIED_ENEMIES);
+
+            ModdedEnemiesWhitelist = configFile.Bind(
+                MONSTER_VOICES,
+                "Modded Enemies Whitelist",
+                "",
+                "Optional comma-separated list of modded enemy names to ALWAYS enable (overrides the Modded Enemies category toggles above)." +
+                "\nMatches EnemyType.enemyName, EnemyAI class name, or full type name (case-insensitive)." +
+                "\nExample: Rolling Giant, RollingGiantAI, Shy Guy" +
+                "\nTip: Spawned modded enemies are logged once in LogOutput.log with their exact enemyName and type name.");
+
+            ModdedEnemiesBlacklist = configFile.Bind(
+                MONSTER_VOICES,
+                "Modded Enemies Blacklist",
+                "",
+                "Optional comma-separated list of enemy names to ALWAYS disable (takes priority over both Whitelist and category toggles)." +
+                "\nMatches EnemyType.enemyName, EnemyAI class name, or full type name (case-insensitive)." +
+                "\nExample: Rolling Giant, RollingGiantAI");
+        }
+
+        public static HashSet<string> ParseEnemyNameList(string raw)
+        {
+            HashSet<string> result = new(StringComparer.OrdinalIgnoreCase);
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                return result;
+            }
+
+            string[] parts = raw.Split(new[] { ',', ';', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries);
+            foreach (string part in parts)
+            {
+                string trimmed = part.Trim();
+                if (trimmed.Length > 0)
+                {
+                    result.Add(trimmed);
+                }
+            }
+
+            return result;
+        }
+
+        public static bool MatchesEnemyNameSet(EnemyAI enemy, HashSet<string> nameSet)
+        {
+            if (enemy == null || nameSet == null || nameSet.Count == 0)
+            {
+                return false;
+            }
+
+            Type type = enemy.GetType();
+            if (nameSet.Contains(type.Name) || (!string.IsNullOrEmpty(type.FullName) && nameSet.Contains(type.FullName)))
+            {
+                return true;
+            }
+
+            if (enemy.enemyType != null && !string.IsNullOrEmpty(enemy.enemyType.enemyName) && nameSet.Contains(enemy.enemyType.enemyName.Trim()))
+            {
+                return true;
+            }
+
+            return false;
         }
 
         private static void GenerateExtraConfig(ConfigFile configFile)

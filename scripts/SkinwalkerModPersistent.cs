@@ -15,6 +15,7 @@
 
         private readonly List<AudioClip> cachedRecordedAudio = new();
         private readonly List<AudioClip> cachedCustomAudio = new();
+        private readonly HashSet<Type> loggedModdedEnemyTypes = new();
         private RoundManager roundManager;
 
         private bool isCleaningAudioCache;
@@ -228,6 +229,24 @@
             SkinwalkerNetworkManager netManager = SkinwalkerNetworkManager.Instance;
             Type enemyType = enemy.GetType();
 
+            HashSet<string> blacklist = netManager != null
+                ? netManager.ModdedEnemiesBlacklist
+                : SkinwalkerConfig.ParseEnemyNameList(SkinwalkerConfig.ModdedEnemiesBlacklist.Value);
+            if (SkinwalkerConfig.MatchesEnemyNameSet(enemy, blacklist))
+            {
+                LogModdedEnemyOnce(enemy, false, "blacklist");
+                return false;
+            }
+
+            HashSet<string> whitelist = netManager != null
+                ? netManager.ModdedEnemiesWhitelist
+                : SkinwalkerConfig.ParseEnemyNameList(SkinwalkerConfig.ModdedEnemiesWhitelist.Value);
+            if (SkinwalkerConfig.MatchesEnemyNameSet(enemy, whitelist))
+            {
+                LogModdedEnemyOnce(enemy, true, "whitelist");
+                return true;
+            }
+
             if (netManager != null && netManager.EnemyEnabledDict.TryGetValue(enemyType, out bool syncedEnabled))
             {
                 return syncedEnabled;
@@ -244,32 +263,49 @@
             bool nighttimeAllowed = netManager != null ? netManager.NightTimeModdedEnemies : SkinwalkerConfig.NightTimeModdedEnemies.Value;
             bool unspecifiedAllowed = netManager != null ? netManager.UnspecifiedModdedEnemies : SkinwalkerConfig.UnspecifiedModdedEnemies.Value;
 
+            bool enabled;
             if (enemy.enemyType != null)
             {
                 if (enemy.enemyType.isOutsideEnemy && !outsideAllowed)
                 {
-                    return false;
+                    enabled = false;
                 }
-
-                if (!enemy.enemyType.isOutsideEnemy && !insideAllowed)
+                else if (!enemy.enemyType.isOutsideEnemy && !insideAllowed)
                 {
-                    return false;
+                    enabled = false;
                 }
-
-                if (enemy.enemyType.isDaytimeEnemy && !daytimeAllowed)
+                else if (enemy.enemyType.isDaytimeEnemy && !daytimeAllowed)
                 {
-                    return false;
+                    enabled = false;
                 }
-
-                if (!enemy.enemyType.isDaytimeEnemy && !nighttimeAllowed)
+                else if (!enemy.enemyType.isDaytimeEnemy && !nighttimeAllowed)
                 {
-                    return false;
+                    enabled = false;
                 }
-
-                return true;
+                else
+                {
+                    enabled = true;
+                }
+            }
+            else
+            {
+                enabled = unspecifiedAllowed;
             }
 
-            return unspecifiedAllowed;
+            LogModdedEnemyOnce(enemy, enabled, "category");
+            return enabled;
+        }
+
+        private void LogModdedEnemyOnce(EnemyAI enemy, bool enabled, string source)
+        {
+            Type enemyType = enemy.GetType();
+            if (SkinwalkerConfig.EnemyEntries.ContainsKey(enemyType) || !loggedModdedEnemyTypes.Add(enemyType))
+            {
+                return;
+            }
+
+            string enemyName = enemy.enemyType != null ? enemy.enemyType.enemyName : "<null>";
+            SkinwalkerLogger.Log($"Modded enemy detected: enemyName='{enemyName}', type='{enemyType.Name}', fullName='{enemyType.FullName}' -> enabled={enabled} ({source})");
         }
 
         private IEnumerator CacheWavFile(string[] paths, List<AudioClip> referencedList, bool deleteAfterCaching)
