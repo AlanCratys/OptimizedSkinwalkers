@@ -1,4 +1,4 @@
-﻿namespace OptimizedSkinwalkers
+﻿namespace SkinwalkersCompat
 {
     using UnityEngine;
     using UnityEngine.SceneManagement;

@@ -2,9 +2,11 @@
 
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
-    <AssemblyName>lynxdev.OptimizedSkinwalkers</AssemblyName>
-    <Description>Optimized Skinwalkers fixed and compiled for Lethal Company V81</Description>
-    <Version>2.1.2</Version>
+    <AssemblyName>ALAN_TEAM.SkinwalkersCompat</AssemblyName>
+    <RootNamespace>SkinwalkersCompat</RootNamespace>
+    <Authors>AlanCratys (ALAN_TEAM)</Authors>
+    <Description>SkinwalkersCompat - Lethal Company V81 compatible voice-mimicking mod with host config sync and modded enemy whitelist/blacklist</Description>
+    <Version>2.1.3</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LangVersion>latest</LangVersion>
     <GameDir Condition="'$(GameDir)' == ''">D:\STEAM\steamapps\common\Lethal Company</GameDir>

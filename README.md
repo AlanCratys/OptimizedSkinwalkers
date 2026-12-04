@@ -29,7 +29,7 @@ Unlike the original scene-wide polling approach, this rebuild keeps `OptimizedSk
 
 All players who want to hear mimicked voices should install the mod. Make sure your **in-game microphone** is enabled.
 
-Configure via your mod manager (Gale / r2modman) or manually edit `BepInEx/config/lynxdev.OptimizedSkinwalkers.cfg`:
+Configure via your mod manager (Gale / r2modman) or manually edit `BepInEx/config/ALAN_TEAM.SkinwalkersCompat.cfg`:
 
 ### `[Voice Settings]`
 - **`Voice Line Frequency`** (default `1`): Multiplier for how often each enemy speaks (base interval `15-40s`). Set to `2` for twice as often, `0.5` for half as often, or `0` to disable.

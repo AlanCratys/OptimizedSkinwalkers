@@ -43,7 +43,7 @@ if ($LASTEXITCODE -ne 0) {
     throw "dotnet build failed."
 }
 
-$dllPath = Join-Path $root "bin\Release\netstandard2.1\lynxdev.OptimizedSkinwalkers.dll"
+$dllPath = Join-Path $root "bin\Release\netstandard2.1\ALAN_TEAM.SkinwalkersCompat.dll"
 if (-not (Test-Path $dllPath)) {
     throw "Built DLL not found at $dllPath"
 }
@@ -61,7 +61,7 @@ Copy-Item $iconPath (Join-Path $stageDir "icon.png")
 Copy-Item $readmePath (Join-Path $stageDir "README.md")
 Copy-Item $changelogPath (Join-Path $stageDir "CHANGELOG.md")
 Copy-Item $licensePath (Join-Path $stageDir "LICENSE")
-Copy-Item $dllPath (Join-Path $pluginDir "lynxdev.OptimizedSkinwalkers.dll")
+Copy-Item $dllPath (Join-Path $pluginDir "ALAN_TEAM.SkinwalkersCompat.dll")
 
 # 5. Create Zip archive with POSIX forward slashes (required by Thunderstore Linux validator)
 Add-Type -AssemblyName System.IO.Compression

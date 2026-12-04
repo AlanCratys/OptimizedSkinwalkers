@@ -1,4 +1,4 @@
-﻿namespace OptimizedSkinwalkers
+﻿namespace SkinwalkersCompat
 {
     using BepInEx;
     using Dissonance;
@@ -6,12 +6,12 @@
     using UnityEngine;
     using UnityEngine.SceneManagement;
 
-    // PluginInfo's values are set based on the .csproj values:
-    // AssemblyName AND Version
     [BepInPlugin(PluginInfo.PLUGIN_GUID, PluginInfo.PLUGIN_NAME, PluginInfo.PLUGIN_VERSION)]
-    public class OptimizedSkinwalkersPlugin : BaseUnityPlugin
+    [BepInIncompatibility("lynxdev.OptimizedSkinwalkers")]
+    [BepInIncompatibility("RugbugRedfern.SkinwalkerMod")]
+    public class SkinwalkersCompatPlugin : BaseUnityPlugin
     {
-        public static OptimizedSkinwalkersPlugin Instance { get; private set; }
+        public static SkinwalkersCompatPlugin Instance { get; private set; }
 
         private void Awake()
         {
@@ -26,7 +26,7 @@
             }
 
             SkinwalkerLogger.Initialize(PluginInfo.PLUGIN_GUID);
-            SkinwalkerLogger.Log($"SKINWALKER MOD STARTING UP {PluginInfo.PLUGIN_VERSION}");
+            SkinwalkerLogger.Log($"{PluginInfo.PLUGIN_NAME} STARTING UP v{PluginInfo.PLUGIN_VERSION}");
 
             SkinwalkerConfig.InitConfig(Config);
 
@@ -62,7 +62,7 @@
 
         private void CreateSkinwalkerModPersistent()
         {
-            GameObject modPersistent = new("Skinwalker Mod");
+            GameObject modPersistent = new("SkinwalkersCompat Mod");
             modPersistent.AddComponent<SkinwalkerModPersistent>();
             modPersistent.hideFlags = HideFlags.HideAndDontSave;
             DontDestroyOnLoad(modPersistent);

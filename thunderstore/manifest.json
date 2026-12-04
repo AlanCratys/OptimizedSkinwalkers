@@ -1,6 +1,6 @@
 {
   "name": "SkinwalkersCompat",
-  "version_number": "2.1.2",
+  "version_number": "2.1.3",
   "website_url": "https://github.com/AlanCratys/OptimizedSkinwalkers",
   "description": "The monsters have learned to mimic your friends' voices - rebuilt and fixed from OptimizedSkinwalkers for Lethal Company V81 with working host sync and modded enemy whitelist/blacklist.",
   "dependencies": [

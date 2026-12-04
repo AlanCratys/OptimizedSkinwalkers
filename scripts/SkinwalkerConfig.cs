@@ -1,4 +1,4 @@
-namespace OptimizedSkinwalkers
+namespace SkinwalkersCompat
 {
     using BepInEx.Configuration;
     using System;

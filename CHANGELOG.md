@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.3
+- Rebranded assembly, BepInEx GUID, namespace, and Netcode message channels to `ALAN_TEAM.SkinwalkersCompat` (`ALAN_TEAM.SkinwalkersCompat.dll`).
+- Added `[BepInIncompatibility]` attributes against `lynxdev.OptimizedSkinwalkers` and `RugbugRedfern.SkinwalkerMod` to prevent duplicate loading.
+- Restored classic Skinwalkers icon.
+
 ## 2.1.1
 - Fixed non-ASCII punctuation in `manifest.json` description for clean Thunderstore rendering.
 - Packaged cleanly for Thunderstore submission with full category metadata (`Mods`, `Audio`, `BepInEx`, `Client-side`, `Monsters`).

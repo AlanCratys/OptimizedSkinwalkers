@@ -1,4 +1,4 @@
-﻿namespace OptimizedSkinwalkers
+﻿namespace SkinwalkersCompat
 {
     using System;
     using System.Collections.Generic;
@@ -8,8 +8,8 @@
 
     public class SkinwalkerNetworkManager : MonoBehaviour
     {
-        private const string SYNC_CONFIG_MSG = "OptimizedSkinwalkers_SyncConfig";
-        private const string REQUEST_CONFIG_MSG = "OptimizedSkinwalkers_RequestConfig";
+        private const string SYNC_CONFIG_MSG = "SkinwalkersCompat_SyncConfig";
+        private const string REQUEST_CONFIG_MSG = "SkinwalkersCompat_RequestConfig";
 
         public Dictionary<Type, bool> EnemyEnabledDict { get; } = new();
         public bool InsideModdedEnemies { get; private set; }
