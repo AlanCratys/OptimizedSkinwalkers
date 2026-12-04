@@ -1,40 +1,71 @@
 # SkinwalkersRebuild_V81
 
-A rebuilt and fixed fork of **OptimizedSkinwalkers** for **Lethal Company V81** (Unity `2022.3.62f2`), allowing enemies to mimic recorded player voices (and optional custom WAV sounds) while keeping performance lightweight.
+**The monsters have learned how to mimic the voices of your friends** — rebuilt, fixed, and updated for **Lethal Company V81** (`Unity 2022.3.62f2`).
 
-> **Do not install alongside** the original `Skinwalkers` or `OptimizedSkinwalkers` mods.
+Based on [LynxDev's OptimizedSkinwalkers](https://thunderstore.io/c/lethal-company/p/LynxDev/OptimizedSkinwalkers/) (deprecated) and [RugbugRedfern's original Skinwalkers](https://thunderstore.io/c/lethal-company/p/RugbugRedfern/Skinwalkers/).
 
-## Key Fixes & Improvements over v2.0.0
+> **WARNING:** Do **NOT** install alongside `RugbugRedfern-Skinwalkers` or `LynxDev-OptimizedSkinwalkers` — they will conflict.
 
-- **Fixed Config & Host-to-Client Sync**: Replaced the broken runtime `NetworkObject` setup (where `OnNetworkSpawn` / `SetupConfig` never ran) with Unity Netcode `CustomMessagingManager` named messages.
-  - Local config (`Voice Line Frequency`, per-enemy toggles, etc.) now takes effect immediately in solo and multiplayer.
-  - Host config is automatically synced to clients running this mod without breaking or disconnecting vanilla clients.
-- **Lethal Company V81 Support**: Recompiled against V81 assemblies and added readable config names for V60–V81 vanilla enemies (`Maneater`, `Giant Sapsucker`, `Cadaver Bloom`, `Cadaver Growth`, `Puma`, `Stingray`, `Lasso Man`).
-- **Manual Modded Enemy Whitelist / Blacklist**: Added optional comma-separated `Modded Enemies Whitelist` and `Modded Enemies Blacklist` under `[Monster Voices]` (synced from host to clients).
-- **Audio Caching & Lifecycle Stability**: Fixed `UnityWebRequest` disposal, `file:///` URI handling, Windows file-lock exceptions when deleting WAV recordings, `DontDestroyOnLoad` object leaks on repeated lobby joins, and round-reset enemy tracking.
+---
 
-## Configuration (`BepInEx/config/lynxdev.OptimizedSkinwalkers.cfg`)
+## Information
+
+Enemies will listen to your crew's in-game voices and play clips back at random moments, creating eerie and hilarious coincidences throughout the facility and outdoors.
+
+Unlike the original scene-wide polling approach, this rebuild keeps `OptimizedSkinwalkers`' lightweight enemy-spawn tracking while fixing its broken networking, config loading, and audio caching for V81.
+
+### What's Fixed & Improved in V81 Rebuild
+
+- **Working Config & Host-to-Client Sync**: Replaced the unspawned runtime `NetworkObject` (which caused `SetupConfig` to never execute) with Unity Netcode `CustomMessagingManager` named messages.
+  - Local config (`Voice Line Frequency`, per-enemy toggles, etc.) now applies immediately.
+  - Host config automatically syncs to all clients running this mod, while remaining **100% safe for vanilla clients** (no disconnects or prefab errors).
+- **Lethal Company V81 Compatibility**: Recompiled against V81 assemblies with readable config entries for V60–V81 vanilla creatures (`Maneater`, `Giant Sapsucker`, `Cadaver Bloom`, `Cadaver Growth`, `Puma`, `Stingray`, `Lasso Man`).
+- **Manual Modded Enemy Whitelist & Blacklist**: Fine-tune individual modded enemies by name (`EnemyType.enemyName`, `EnemyAI` class name, or full type name) with host-to-client sync and one-time `LogOutput.log` name logging.
+- **Audio & Stability Fixes**: Fixed `UnityWebRequest` disposal leaks, `file:///` URI loading, Windows file-lock exceptions when deleting cached WAVs, `DontDestroyOnLoad` object leaks on lobby rejoin, and round-reset enemy tracking.
+
+---
+
+## Configuration
+
+All players who want to hear mimicked voices should install the mod. Make sure your **in-game microphone** is enabled.
+
+Configure via your mod manager (Gale / r2modman) or manually edit `BepInEx/config/lynxdev.OptimizedSkinwalkers.cfg`:
 
 ### `[Voice Settings]`
-- `Voice Line Frequency` (default `1`): Multiplier for how often enemies play voice clips (base interval `15–40s`). Set to `0` to disable the mod.
+- **`Voice Line Frequency`** (default `1`): Multiplier for how often each enemy speaks (base interval `15–40s`). Set to `2` for twice as often, `0.5` for half as often, or `0` to disable.
 
 ### `[Monster Voices]`
-- Individual `true`/`false` toggles for all vanilla enemies.
-- Category toggles for modded enemies (`Inside`, `Outside`, `Day Time`, `Night Time`, `Unspecified`).
-- **`Modded Enemies Whitelist`**: Optional comma-separated list of modded enemies to **always enable** (overrides category toggles).
-- **`Modded Enemies Blacklist`**: Optional comma-separated list of enemies to **always disable** (takes priority over both Whitelist and category toggles).
-  - Matches `EnemyType.enemyName`, `EnemyAI` class name, or full type name (case-insensitive), e.g.: `Rolling Giant, RollingGiantAI, Shy Guy`.
-  - When an unrecognized modded enemy spawns, its exact `enemyName` and `type` are logged once in `BepInEx/LogOutput.log` for easy copy-pasting.
+- Individual `true`/`false` toggles for every vanilla enemy (automatically discovers new `EnemyAI` subclasses).
+- Group toggles for modded enemies: `Inside`, `Outside`, `Day Time`, `Night Time`, `Unspecified`.
+- **`Modded Enemies Whitelist`** (default empty): Comma-separated list of modded enemies to **always enable** (overrides the category toggles above).
+- **`Modded Enemies Blacklist`** (default empty): Comma-separated list of enemies to **always disable** (takes priority over both Whitelist and category toggles).
+  - Matches `EnemyType.enemyName`, `EnemyAI` class name, or full type name (case-insensitive), e.g. `Rolling Giant, RollingGiantAI, Shy Guy`.
+  - Tip: When an unrecognized modded enemy spawns, its exact `enemyName` and `type` are logged once in `BepInEx/LogOutput.log`.
 
 ### `[Extra Settings]`
-- `Keep Files Between Sessions` (default `false`): Preserve `Dissonance_Diagnostics` recordings across game launches.
-- `Time For File Caching` (default `8`): Interval in seconds for scanning and caching recordings (minimum `8`).
-- `Add custom sounds` (default `false`): Enables loading `.wav` files from `<GameDir>/Custom_Sounds`.
-- `Custom sounds frequency` (default `50`, range `0–100`): Probability of playing custom sounds vs. recorded player voices.
+- **`Keep Files Between Sessions`** (default `false`): Keep remaining recordings in `Dissonance_Diagnostics` across launches.
+- **`Time For File Caching`** (default `8`): Interval in seconds for scanning and caching recordings (minimum `8`).
+- **`Add custom sounds`** (default `false`): Creates `<GameDir>/Custom_Sounds` where you can drop custom `.wav` files (not deleted automatically).
+- **`Custom sounds frequency`** (default `50`, range `0–100`): Chance of playing custom sounds vs. recorded player voices (`0` = recordings only, `100` = custom sounds only).
+
+---
+
+## FAQ
+
+- **Does this mod use AI?**
+  No! There is no AI involved at all. It simply records in-game voice clips and plays them back from monsters.
+- **Does it fill up my hard drive?**
+  No. Recorded clips are moved into memory (capped at 200 clips) and automatically deleted from disk every few seconds. Memory cache is cleared when leaving a lobby or closing the game.
+- **Does this mod upload or steal my voice recordings?**
+  No. All voice data stays strictly local on your computer and is never sent over the network.
+- **Can I play alone?**
+  Voice mimicking needs friends talking in-game (unless you enable `Add custom sounds` with your own `.wav` files).
+
+---
 
 ## Credits & License
 
-- Original **Skinwalkers** mod by **RugbugRedfern**
-- **OptimizedSkinwalkers** fork by **LynxDev** ([lynxcool/OptimizedSkinwalkers](https://github.com/lynxcool/OptimizedSkinwalkers))
-- V81 Rebuild & Fixes by **AlanCratys** ([AlanCratys/OptimizedSkinwalkers](https://github.com/AlanCratys/OptimizedSkinwalkers))
+- Original **Skinwalkers** mod by **RugbugRedfern** ([Thunderstore](https://thunderstore.io/c/lethal-company/p/RugbugRedfern/Skinwalkers/))
+- **OptimizedSkinwalkers** fork by **LynxDev** ([GitHub](https://github.com/lynxcool/OptimizedSkinwalkers) / [Thunderstore](https://thunderstore.io/c/lethal-company/p/LynxDev/OptimizedSkinwalkers/))
+- **SkinwalkersRebuild_V81** maintained by **AlanCratys** ([GitHub](https://github.com/AlanCratys/OptimizedSkinwalkers))
 - Licensed under **GNU Affero General Public License v3.0 (AGPL-3.0)** — see `LICENSE`.
