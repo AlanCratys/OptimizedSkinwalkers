@@ -4,7 +4,7 @@
     <TargetFramework>netstandard2.1</TargetFramework>
     <AssemblyName>lynxdev.OptimizedSkinwalkers</AssemblyName>
     <Description>Optimized Skinwalkers fixed and compiled for Lethal Company V81</Description>
-    <Version>2.1.0</Version>
+    <Version>2.1.1</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LangVersion>latest</LangVersion>
     <GameDir Condition="'$(GameDir)' == ''">D:\STEAM\steamapps\common\Lethal Company</GameDir>

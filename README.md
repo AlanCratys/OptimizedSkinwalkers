@@ -1,10 +1,10 @@
 # SkinwalkersRebuild_V81
 
-**The monsters have learned how to mimic the voices of your friends** — rebuilt, fixed, and updated for **Lethal Company V81** (`Unity 2022.3.62f2`).
+**The monsters have learned how to mimic the voices of your friends** - rebuilt, fixed, and updated for **Lethal Company V81** (`Unity 2022.3.62f2`).
 
 Based on [LynxDev's OptimizedSkinwalkers](https://thunderstore.io/c/lethal-company/p/LynxDev/OptimizedSkinwalkers/) (deprecated) and [RugbugRedfern's original Skinwalkers](https://thunderstore.io/c/lethal-company/p/RugbugRedfern/Skinwalkers/).
 
-> **WARNING:** Do **NOT** install alongside `RugbugRedfern-Skinwalkers` or `LynxDev-OptimizedSkinwalkers` — they will conflict.
+> **WARNING:** Do **NOT** install alongside `RugbugRedfern-Skinwalkers` or `LynxDev-OptimizedSkinwalkers` - they will conflict.
 
 ---
 
@@ -19,7 +19,7 @@ Unlike the original scene-wide polling approach, this rebuild keeps `OptimizedSk
 - **Working Config & Host-to-Client Sync**: Replaced the unspawned runtime `NetworkObject` (which caused `SetupConfig` to never execute) with Unity Netcode `CustomMessagingManager` named messages.
   - Local config (`Voice Line Frequency`, per-enemy toggles, etc.) now applies immediately.
   - Host config automatically syncs to all clients running this mod, while remaining **100% safe for vanilla clients** (no disconnects or prefab errors).
-- **Lethal Company V81 Compatibility**: Recompiled against V81 assemblies with readable config entries for V60–V81 vanilla creatures (`Maneater`, `Giant Sapsucker`, `Cadaver Bloom`, `Cadaver Growth`, `Puma`, `Stingray`, `Lasso Man`).
+- **Lethal Company V81 Compatibility**: Recompiled against V81 assemblies with readable config entries for V60-V81 vanilla creatures (`Maneater`, `Giant Sapsucker`, `Cadaver Bloom`, `Cadaver Growth`, `Puma`, `Stingray`, `Lasso Man`).
 - **Manual Modded Enemy Whitelist & Blacklist**: Fine-tune individual modded enemies by name (`EnemyType.enemyName`, `EnemyAI` class name, or full type name) with host-to-client sync and one-time `LogOutput.log` name logging.
 - **Audio & Stability Fixes**: Fixed `UnityWebRequest` disposal leaks, `file:///` URI loading, Windows file-lock exceptions when deleting cached WAVs, `DontDestroyOnLoad` object leaks on lobby rejoin, and round-reset enemy tracking.
 
@@ -32,7 +32,7 @@ All players who want to hear mimicked voices should install the mod. Make sure y
 Configure via your mod manager (Gale / r2modman) or manually edit `BepInEx/config/lynxdev.OptimizedSkinwalkers.cfg`:
 
 ### `[Voice Settings]`
-- **`Voice Line Frequency`** (default `1`): Multiplier for how often each enemy speaks (base interval `15–40s`). Set to `2` for twice as often, `0.5` for half as often, or `0` to disable.
+- **`Voice Line Frequency`** (default `1`): Multiplier for how often each enemy speaks (base interval `15-40s`). Set to `2` for twice as often, `0.5` for half as often, or `0` to disable.
 
 ### `[Monster Voices]`
 - Individual `true`/`false` toggles for every vanilla enemy (automatically discovers new `EnemyAI` subclasses).
@@ -46,7 +46,7 @@ Configure via your mod manager (Gale / r2modman) or manually edit `BepInEx/confi
 - **`Keep Files Between Sessions`** (default `false`): Keep remaining recordings in `Dissonance_Diagnostics` across launches.
 - **`Time For File Caching`** (default `8`): Interval in seconds for scanning and caching recordings (minimum `8`).
 - **`Add custom sounds`** (default `false`): Creates `<GameDir>/Custom_Sounds` where you can drop custom `.wav` files (not deleted automatically).
-- **`Custom sounds frequency`** (default `50`, range `0–100`): Chance of playing custom sounds vs. recorded player voices (`0` = recordings only, `100` = custom sounds only).
+- **`Custom sounds frequency`** (default `50`, range `0-100`): Chance of playing custom sounds vs. recorded player voices (`0` = recordings only, `100` = custom sounds only).
 
 ---
 
@@ -68,4 +68,4 @@ Configure via your mod manager (Gale / r2modman) or manually edit `BepInEx/confi
 - Original **Skinwalkers** mod by **RugbugRedfern** ([Thunderstore](https://thunderstore.io/c/lethal-company/p/RugbugRedfern/Skinwalkers/))
 - **OptimizedSkinwalkers** fork by **LynxDev** ([GitHub](https://github.com/lynxcool/OptimizedSkinwalkers) / [Thunderstore](https://thunderstore.io/c/lethal-company/p/LynxDev/OptimizedSkinwalkers/))
 - **SkinwalkersRebuild_V81** maintained by **AlanCratys** ([GitHub](https://github.com/AlanCratys/OptimizedSkinwalkers))
-- Licensed under **GNU Affero General Public License v3.0 (AGPL-3.0)** — see `LICENSE`.
+- Licensed under **GNU Affero General Public License v3.0 (AGPL-3.0)** - see `LICENSE`.
