@@ -34,7 +34,6 @@
         {
             if (StartOfRound.Instance == null ||
                 StartOfRound.Instance.localPlayerController == null ||
-                StartOfRound.Instance.spectateCamera == null ||
                 SkinwalkerModPersistent.Instance == null ||
                 ai == null ||
                 ai.isEnemyDead ||
@@ -52,9 +51,20 @@
                 }
             }
 
-            Vector3 listenerPosition = StartOfRound.Instance.localPlayerController.isPlayerDead
-                ? StartOfRound.Instance.spectateCamera.transform.position
-                : StartOfRound.Instance.localPlayerController.transform.position;
+            Vector3 listenerPosition;
+            if (StartOfRound.Instance.localPlayerController.isPlayerDead)
+            {
+                if (StartOfRound.Instance.spectateCamera == null)
+                {
+                    return;
+                }
+
+                listenerPosition = StartOfRound.Instance.spectateCamera.transform.position;
+            }
+            else
+            {
+                listenerPosition = StartOfRound.Instance.localPlayerController.transform.position;
+            }
 
             if (Vector3.Distance(listenerPosition, transform.position) < MAX_DIST &&
                 SkinwalkerModPersistent.Instance.TryGetSample(out AudioClip sample))

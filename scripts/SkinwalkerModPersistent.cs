@@ -16,6 +16,7 @@
         private readonly List<AudioClip> cachedRecordedAudio = new();
         private readonly List<AudioClip> cachedCustomAudio = new();
         private readonly HashSet<Type> loggedModdedEnemyTypes = new();
+        private readonly HashSet<string> inFlightAudioPaths = new(StringComparer.OrdinalIgnoreCase);
         private RoundManager roundManager;
 
         private bool isCleaningAudioCache;
@@ -26,6 +27,8 @@
         private bool customFolderCreated;
 
         private int skinwalkerCheckedCount;
+        private float nextTimeToCheckEnemies;
+        private const float ENEMY_SCAN_INTERVAL = 0.5f;
 
         private float folderScanRate;
         private float nextTimeToCheckFolder;
@@ -106,34 +109,40 @@
             {
                 roundManager = RoundManager.Instance;
                 skinwalkerCheckedCount = 0;
+                nextTimeToCheckEnemies = 0f;
             }
         }
 
         private void HandleSkinwalkerBehaviour()
         {
-            if (RoundManager.Instance == null)
+            if (RoundManager.Instance == null || RoundManager.Instance.SpawnedEnemies == null)
             {
                 return;
             }
 
             int enemiesCount = RoundManager.Instance.SpawnedEnemies.Count;
-            if (skinwalkerCheckedCount == enemiesCount)
+            if (enemiesCount == 0)
+            {
+                skinwalkerCheckedCount = 0;
+                return;
+            }
+
+            bool countChanged = skinwalkerCheckedCount != enemiesCount;
+            if (!countChanged && Time.realtimeSinceStartup < nextTimeToCheckEnemies)
             {
                 return;
             }
 
-            if (skinwalkerCheckedCount < enemiesCount)
+            nextTimeToCheckEnemies = Time.realtimeSinceStartup + ENEMY_SCAN_INTERVAL;
+            skinwalkerCheckedCount = enemiesCount;
+
+            foreach (EnemyAI enemy in RoundManager.Instance.SpawnedEnemies)
             {
-                foreach (EnemyAI enemy in RoundManager.Instance.SpawnedEnemies)
+                if (enemy != null && IsEnemyEnabled(enemy) && !enemy.TryGetComponent<SkinwalkerBehaviour>(out _))
                 {
-                    if (enemy != null && IsEnemyEnabled(enemy) && !enemy.TryGetComponent<SkinwalkerBehaviour>(out _))
-                    {
-                        enemy.gameObject.AddComponent<SkinwalkerBehaviour>().Initialize(enemy);
-                    }
+                    enemy.gameObject.AddComponent<SkinwalkerBehaviour>().Initialize(enemy);
                 }
             }
-
-            skinwalkerCheckedCount = enemiesCount;
         }
 
         private void InitializeAudioFolders()
@@ -199,6 +208,11 @@
 
         private void EnableRecording()
         {
+            if (DebugSettings.Instance == null)
+            {
+                return;
+            }
+
             DebugSettings.Instance.EnablePlaybackDiagnostics = true;
             DebugSettings.Instance.RecordFinalAudio = true;
         }
@@ -312,43 +326,57 @@
         {
             foreach (string path in paths)
             {
-                if (!File.Exists(path))
+                if (!File.Exists(path) || !inFlightAudioPaths.Add(path))
                 {
                     continue;
                 }
 
-                string fileUri = new Uri(Path.GetFullPath(path)).AbsoluteUri;
-                using (UnityWebRequest request = UnityWebRequestMultimedia.GetAudioClip(fileUri, AudioType.WAV))
+                try
                 {
-                    yield return request.SendWebRequest();
-
-                    if (request.result != Result.Success)
+                    string fileUri = new Uri(Path.GetFullPath(path)).AbsoluteUri;
+                    using (UnityWebRequest request = UnityWebRequestMultimedia.GetAudioClip(fileUri, AudioType.WAV))
                     {
-                        SkinwalkerLogger.LogWarning($"Request failed for file at path: {path}\n Request Result: {request.result}");
-                        continue;
+                        yield return request.SendWebRequest();
+
+                        if (request.result != Result.Success)
+                        {
+                            SkinwalkerLogger.LogWarning($"Request failed for file at path: {path}\n Request Result: {request.result}");
+                            continue;
+                        }
+
+                        AudioClip audioClip = DownloadHandlerAudioClip.GetContent(request);
+                        if (audioClip != null)
+                        {
+                            if (!deleteAfterCaching || audioClip.length > 0.9f)
+                            {
+                                referencedList.Add(audioClip);
+                            }
+                            else
+                            {
+                                Destroy(audioClip);
+                            }
+                        }
                     }
 
-                    AudioClip audioClip = DownloadHandlerAudioClip.GetContent(request);
-                    if (audioClip != null && (!deleteAfterCaching || audioClip.length > 0.9f))
+                    if (deleteAfterCaching)
                     {
-                        referencedList.Add(audioClip);
+                        try
+                        {
+                            File.Delete(path);
+                        }
+                        catch (IOException)
+                        {
+                            // File may still be held open by Dissonance; it will be picked up on the next scan.
+                        }
+                        catch (Exception ex)
+                        {
+                            SkinwalkerLogger.LogWarning($"Failed to delete cached wav file {path}: {ex.Message}");
+                        }
                     }
                 }
-
-                if (deleteAfterCaching)
+                finally
                 {
-                    try
-                    {
-                        File.Delete(path);
-                    }
-                    catch (IOException)
-                    {
-                        // File may still be held open by Dissonance; it will be picked up on the next scan.
-                    }
-                    catch (Exception ex)
-                    {
-                        SkinwalkerLogger.LogWarning($"Failed to delete cached wav file {path}: {ex.Message}");
-                    }
+                    inFlightAudioPaths.Remove(path);
                 }
             }
 
@@ -360,6 +388,11 @@
 
         private void DisableRecording()
         {
+            if (DebugSettings.Instance == null)
+            {
+                return;
+            }
+
             DebugSettings.Instance.EnablePlaybackDiagnostics = false;
             DebugSettings.Instance.RecordFinalAudio = false;
         }
@@ -375,6 +408,12 @@
                 float random = UnityEngine.Random.Range(SkinwalkerConfig.CUSTOM_SOUND_FREQUENCY_MIN, SkinwalkerConfig.CUSTOM_SOUND_FREQUENCY_MAX + 1);
                 removeOncePlayed = random > SkinwalkerConfig.CustomSoundFrequency.Value;
                 chosenList = removeOncePlayed ? cachedRecordedAudio : cachedCustomAudio;
+
+                if (chosenList.Count == 0)
+                {
+                    removeOncePlayed = !removeOncePlayed;
+                    chosenList = removeOncePlayed ? cachedRecordedAudio : cachedCustomAudio;
+                }
             }
             else if (IsVoiceRecordingEnabled)
             {
@@ -415,7 +454,13 @@
 
             while (cachedRecordedAudio.Count > MAX_CACHED_AUDIO)
             {
-                cachedRecordedAudio.RemoveAt(UnityEngine.Random.Range(0, cachedRecordedAudio.Count));
+                int removeIndex = UnityEngine.Random.Range(0, cachedRecordedAudio.Count);
+                AudioClip clip = cachedRecordedAudio[removeIndex];
+                cachedRecordedAudio.RemoveAt(removeIndex);
+                if (clip != null)
+                {
+                    Destroy(clip);
+                }
                 yield return null;
             }
 
@@ -424,6 +469,14 @@
 
         public void ClearCache()
         {
+            foreach (AudioClip clip in cachedRecordedAudio)
+            {
+                if (clip != null)
+                {
+                    Destroy(clip);
+                }
+            }
+
             cachedRecordedAudio.Clear();
         }
     }

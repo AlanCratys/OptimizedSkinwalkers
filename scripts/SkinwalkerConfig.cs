@@ -3,7 +3,6 @@ namespace SkinwalkersCompat
     using BepInEx.Configuration;
     using System;
     using System.Collections.Generic;
-    using System.Reflection;
 
     public static class SkinwalkerConfig
     {
@@ -165,46 +164,54 @@ namespace SkinwalkersCompat
             SkinwalkerLogger.Log($"CustomSoundFrequency; VALUE LOADED FROM CONFIG: {CustomSoundFrequency.Value}");
         }
 
-        private static void BuildEnemyEntries(List<Type> enemyTypes)
+        private static readonly Type[] VanillaEnemyTypes =
         {
+            typeof(BaboonBirdAI),
+            typeof(BlobAI),
+            typeof(BushWolfEnemy),
+            typeof(ButlerBeesEnemyAI),
+            typeof(ButlerEnemyAI),
+            typeof(CadaverBloomAI),
+            typeof(CadaverGrowthAI),
+            typeof(CaveDwellerAI),
+            typeof(CentipedeAI),
+            typeof(ClaySurgeonAI),
+            typeof(CrawlerAI),
+            typeof(DocileLocustBeesAI),
+            typeof(DoublewingAI),
+            typeof(DressGirlAI),
+            typeof(FlowermanAI),
+            typeof(FlowerSnakeEnemy),
+            typeof(ForestGiantAI),
+            typeof(GiantKiwiAI),
+            typeof(HoarderBugAI),
+            typeof(JesterAI),
+            typeof(LassoManAI),
+            typeof(MaskedPlayerEnemy),
+            typeof(MouthDogAI),
+            typeof(NutcrackerEnemyAI),
+            typeof(PufferAI),
+            typeof(PumaAI),
+            typeof(RadMechAI),
+            typeof(RedLocustBees),
+            typeof(SandSpiderAI),
+            typeof(SandWormAI),
+            typeof(SpringManAI),
+            typeof(StingrayAI),
+        };
+
+        private static void BuildEnemyEntries(IEnumerable<Type> enemyTypes)
+        {
+            EnemyEntries.Clear();
             foreach (Type enemyType in enemyTypes)
             {
-                EnemyEntries.Add(enemyType, new EnemyConfigEntry(enemyType));
+                EnemyEntries[enemyType] = new EnemyConfigEntry(enemyType);
             }
         }
 
-        private static List<Type> GetAllEnemyTypes()
+        private static IReadOnlyList<Type> GetAllEnemyTypes()
         {
-            List<Type> enemyDerivatives = new();
-            Assembly assembly;
-
-            try
-            {
-                assembly = Assembly.Load("Assembly-CSharp");
-            }
-            catch (Exception ex)
-            {
-                SkinwalkerLogger.LogError("Couldn't load Assembly-CSharp. Exception:");
-                SkinwalkerLogger.LogError(ex.Message);
-                return enemyDerivatives;
-            }
-
-            Type[] types = assembly.GetTypes();
-
-            foreach (Type type in types)
-            {
-                if (typeof(EnemyAI).IsAssignableFrom(type))
-                {
-                    if (type == typeof(TestEnemy) || type == typeof(EnemyAI))
-                    {
-                        continue;
-                    }
-
-                    enemyDerivatives.Add(type);
-                }
-            }
-
-            return enemyDerivatives;
+            return VanillaEnemyTypes;
         }
     }
 }

@@ -171,10 +171,17 @@
 
         private void RequestConfigFromHost(NetworkManager nm)
         {
-            using FastBufferWriter writer = new(4, Allocator.Temp);
-            writer.WriteValueSafe((byte)1);
-            nm.CustomMessagingManager.SendNamedMessage(REQUEST_CONFIG_MSG, NetworkManager.ServerClientId, writer, NetworkDelivery.ReliableSequenced);
-            SkinwalkerLogger.Log("Client requested Skinwalker config from host.");
+            try
+            {
+                using FastBufferWriter writer = new(4, Allocator.Temp);
+                writer.WriteValueSafe((byte)1);
+                nm.CustomMessagingManager.SendNamedMessage(REQUEST_CONFIG_MSG, NetworkManager.ServerClientId, writer, NetworkDelivery.ReliableSequenced);
+                SkinwalkerLogger.Log("Client requested Skinwalker config from host.");
+            }
+            catch (Exception ex)
+            {
+                SkinwalkerLogger.LogWarning($"Failed to request Skinwalker config from host: {ex.Message}");
+            }
         }
 
         private void SendConfigToClient(NetworkManager nm, ulong clientId)
@@ -209,6 +216,11 @@
 
         private void OnHostConfigReceived(ulong senderClientId, FastBufferReader reader)
         {
+            if (senderClientId != NetworkManager.ServerClientId)
+            {
+                return;
+            }
+
             try
             {
                 reader.ReadValueSafe(out float frequency);
@@ -220,6 +232,12 @@
                 reader.ReadValueSafe(out string whitelistRaw);
                 reader.ReadValueSafe(out string blacklistRaw);
                 reader.ReadValueSafe(out int enemyCount);
+
+                if (enemyCount < 0 || enemyCount > 512)
+                {
+                    SkinwalkerLogger.LogWarning($"Ignored Skinwalker config sync with invalid enemyCount={enemyCount}.");
+                    return;
+                }
 
                 VoiceLineFrequency = frequency;
                 InsideModdedEnemies = inside;

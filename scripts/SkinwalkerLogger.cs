@@ -13,17 +13,17 @@ namespace SkinwalkersCompat
 
         public static void Log(object message)
         {
-            logSource.LogInfo(message);
+            logSource?.LogInfo(message);
         }
 
         public static void LogError(object message)
         {
-            logSource.LogError(message);
+            logSource?.LogError(message);
         }
 
         public static void LogWarning(object message)
         {
-            logSource.LogWarning(message);
+            logSource?.LogWarning(message);
         }
     }
 }
