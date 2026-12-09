@@ -12,14 +12,20 @@
     public class SkinwalkerModPersistent : MonoBehaviour
     {
         private const int MAX_CACHED_AUDIO = 200;
+        private const long MIN_VALID_WAV_BYTES = 44;
+        private const float MIN_AUDIBLE_PEAK = 0.015f;
+        private const int SILENCE_SAMPLE_WINDOW = 4096;
 
         private readonly List<AudioClip> cachedRecordedAudio = new();
         private readonly List<AudioClip> cachedCustomAudio = new();
         private readonly HashSet<Type> loggedModdedEnemyTypes = new();
         private readonly HashSet<string> inFlightAudioPaths = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> failedAudioPaths = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> loadedRecordedPaths = new(StringComparer.OrdinalIgnoreCase);
         private RoundManager roundManager;
 
         private bool isCleaningAudioCache;
+        private bool recordingEnabled;
 
         private string recordedAudioFolderPath;
         private string customAudioFolderPath;
@@ -74,6 +80,11 @@
                 (AreCustomSoundsEnabled && !customFolderCreated))
             {
                 return;
+            }
+
+            if (IsVoiceRecordingEnabled && !recordingEnabled)
+            {
+                EnableRecording();
             }
 
             if (IsVoiceRecordingEnabled && Time.realtimeSinceStartup > nextTimeToCheckFolder)
@@ -215,6 +226,7 @@
 
             DebugSettings.Instance.EnablePlaybackDiagnostics = true;
             DebugSettings.Instance.RecordFinalAudio = true;
+            recordingEnabled = true;
         }
 
         private void ScanThenCacheWavFiles(string path, List<AudioClip> cacheList, bool deleteAfterCaching)
@@ -224,11 +236,91 @@
                 return;
             }
 
+            if (deleteAfterCaching)
+            {
+                PruneMissingPaths(failedAudioPaths);
+                PruneMissingPaths(loadedRecordedPaths);
+            }
+
             string[] audioFilePaths = Directory.GetFiles(path, "*.wav");
 
             if (audioFilePaths.Length > 0)
             {
                 StartCoroutine(CacheWavFile(audioFilePaths, cacheList, deleteAfterCaching));
+            }
+        }
+
+        private static void PruneMissingPaths(HashSet<string> pathSet)
+        {
+            if (pathSet.Count == 0)
+            {
+                return;
+            }
+
+            pathSet.RemoveWhere(p => !File.Exists(p));
+        }
+
+        private static bool HasAudibleSignal(AudioClip clip)
+        {
+            try
+            {
+                int totalSamples = clip.samples;
+                int channels = clip.channels;
+                if (totalSamples <= 0 || channels <= 0)
+                {
+                    return false;
+                }
+
+                int stepFrames = Math.Max(1, totalSamples / SILENCE_SAMPLE_WINDOW);
+                int bufferFrames = Math.Min(totalSamples, SILENCE_SAMPLE_WINDOW);
+                float[] buffer = new float[bufferFrames * channels];
+
+                if (stepFrames == 1)
+                {
+                    if (!clip.GetData(buffer, 0))
+                    {
+                        return true;
+                    }
+
+                    for (int i = 0; i < buffer.Length; i++)
+                    {
+                        if (Mathf.Abs(buffer[i]) >= MIN_AUDIBLE_PEAK)
+                        {
+                            return true;
+                        }
+                    }
+
+                    return false;
+                }
+
+                // Sample 4 evenly spaced windows across longer clips to avoid large single allocations
+                int windowFrames = Math.Min(1024, totalSamples);
+                float[] chunk = new float[windowFrames * channels];
+                int windowCount = 4;
+                int stride = Math.Max(1, (totalSamples - windowFrames) / Math.Max(1, windowCount - 1));
+                for (int w = 0; w < windowCount; w++)
+                {
+                    int offset = Math.Min(w * stride, totalSamples - windowFrames);
+                    if (!clip.GetData(chunk, offset))
+                    {
+                        return true;
+                    }
+
+                    for (int i = 0; i < chunk.Length; i++)
+                    {
+                        if (Mathf.Abs(chunk[i]) >= MIN_AUDIBLE_PEAK)
+                        {
+                            return true;
+                        }
+                    }
+                }
+
+                return false;
+            }
+            catch
+            {
+                // Fail-open if Unity cannot read PCM data on a given clip format
+                return true;
             }
         }
 
@@ -322,11 +414,35 @@
             SkinwalkerLogger.Log($"Modded enemy detected: enemyName='{enemyName}', type='{enemyType.Name}', fullName='{enemyType.FullName}' -> enabled={enabled} ({source})");
         }
 
+        private static bool IsWavFileReadyForRead(string path)
+        {
+            try
+            {
+                // Requesting FileShare.Read (without Write) fails with IOException if Dissonance still holds a write lock.
+                using FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+                return stream.Length > MIN_VALID_WAV_BYTES;
+            }
+            catch (IOException)
+            {
+                return false;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return false;
+            }
+        }
+
         private IEnumerator CacheWavFile(string[] paths, List<AudioClip> referencedList, bool deleteAfterCaching)
         {
             foreach (string path in paths)
             {
-                if (!File.Exists(path) || !inFlightAudioPaths.Add(path))
+                if (deleteAfterCaching && loadedRecordedPaths.Contains(path))
+                {
+                    TryDeleteRecordedFile(path);
+                    continue;
+                }
+
+                if (!File.Exists(path) || failedAudioPaths.Contains(path) || !IsWavFileReadyForRead(path) || !inFlightAudioPaths.Add(path))
                 {
                     continue;
                 }
@@ -340,6 +456,7 @@
 
                         if (request.result != Result.Success)
                         {
+                            failedAudioPaths.Add(path);
                             SkinwalkerLogger.LogWarning($"Request failed for file at path: {path}\n Request Result: {request.result}");
                             continue;
                         }
@@ -347,7 +464,7 @@
                         AudioClip audioClip = DownloadHandlerAudioClip.GetContent(request);
                         if (audioClip != null)
                         {
-                            if (!deleteAfterCaching || audioClip.length > 0.9f)
+                            if (!deleteAfterCaching || (audioClip.length > 0.9f && HasAudibleSignal(audioClip)))
                             {
                                 referencedList.Add(audioClip);
                             }
@@ -360,18 +477,8 @@
 
                     if (deleteAfterCaching)
                     {
-                        try
-                        {
-                            File.Delete(path);
-                        }
-                        catch (IOException)
-                        {
-                            // File may still be held open by Dissonance; it will be picked up on the next scan.
-                        }
-                        catch (Exception ex)
-                        {
-                            SkinwalkerLogger.LogWarning($"Failed to delete cached wav file {path}: {ex.Message}");
-                        }
+                        loadedRecordedPaths.Add(path);
+                        TryDeleteRecordedFile(path);
                     }
                 }
                 finally
@@ -386,8 +493,29 @@
             }
         }
 
+        private void TryDeleteRecordedFile(string path)
+        {
+            try
+            {
+                if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
+                loadedRecordedPaths.Remove(path);
+            }
+            catch (IOException)
+            {
+                // File may still be held open by Dissonance; loadedRecordedPaths prevents re-loading it until deleted.
+            }
+            catch (Exception ex)
+            {
+                SkinwalkerLogger.LogWarning($"Failed to delete cached wav file {path}: {ex.Message}");
+            }
+        }
+
         private void DisableRecording()
         {
+            recordingEnabled = false;
             if (DebugSettings.Instance == null)
             {
                 return;
@@ -399,7 +527,13 @@
 
         public bool TryGetSample(out AudioClip audioClip)
         {
+            return TryGetSample(out audioClip, out _);
+        }
+
+        public bool TryGetSample(out AudioClip audioClip, out bool shouldDestroyAfterPlay)
+        {
             audioClip = null;
+            shouldDestroyAfterPlay = false;
             List<AudioClip> chosenList;
             bool removeOncePlayed;
 
@@ -437,15 +571,34 @@
             if (removeOncePlayed)
             {
                 chosenList.RemoveAt(index);
+                shouldDestroyAfterPlay = true;
             }
 
             if (audioClip == null)
             {
                 SkinwalkerLogger.LogWarning("TryGetSample.audioClip was null");
+                shouldDestroyAfterPlay = false;
                 return false;
             }
 
             return true;
+        }
+
+        public void ScheduleDestroyAfterPlayback(AudioClip clip)
+        {
+            if (clip != null)
+            {
+                StartCoroutine(DestroyClipAfterDelay(clip, Mathf.Max(1f, clip.length + 1f)));
+            }
+        }
+
+        private static IEnumerator DestroyClipAfterDelay(AudioClip clip, float delaySeconds)
+        {
+            yield return new WaitForSecondsRealtime(delaySeconds);
+            if (clip != null)
+            {
+                Destroy(clip);
+            }
         }
 
         private IEnumerator CleanAudioCache()
@@ -478,6 +631,8 @@
             }
 
             cachedRecordedAudio.Clear();
+            failedAudioPaths.Clear();
+            loadedRecordedPaths.Clear();
         }
     }
 }

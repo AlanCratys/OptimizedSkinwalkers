@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.5
+- Fixed `ProtocolError` warning spam when scanning WAV files still being actively written/locked by Dissonance (`IsWavFileReadyForRead` checks `FileShare.Read` and WAV header length before requesting via `UnityWebRequest`, and tracks unreadable files in `failedAudioPaths` to avoid repeated warnings).
+- Fixed native Unity `AudioClip` memory leak after recorded voice clips finish playing (`ScheduleDestroyAfterPlayback` safely destroys one-shot recorded clips after playback completes, while keeping custom sounds pooled).
+- Added lightweight silence/noise-floor filtering (`HasAudibleSignal`) so enemies do not waste mimic cooldowns playing dead-silent Dissonance WAV captures.
+- Added deferred `DebugSettings.Instance` retry in `Update()` in case Dissonance initializes after `Awake()`.
+- Prevented duplicate loading of WAV files whose deletion was transiently locked by Windows (`loadedRecordedPaths`) and pruned stale path tracking entries across long sessions.
+- Added bilingual English + Chinese descriptions to all BepInEx / LethalConfig settings and all 32 vanilla V81 enemy toggles (including `CaveDwellerAI` 食人虫/宝宝, `DoublewingAI` 鳐鱼, `PumaAI` 菲奥帕兽, `StingrayAI` 死水黏鱼) while preserving original English config keys verbatim for full backward compatibility.
+- Added Chinese ("拟声怪") summary to `README.md`.
+
 ## 2.1.4
 - Removed `Assembly.Load("Assembly-CSharp")` reflection scan in `SkinwalkerConfig`; all 32 vanilla V81 `EnemyAI` types are now referenced directly via `typeof(...)`.
 - Removed unused `<AllowUnsafeBlocks>true</AllowUnsafeBlocks>` from `.csproj`.

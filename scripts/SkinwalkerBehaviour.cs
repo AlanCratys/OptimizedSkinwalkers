@@ -67,9 +67,13 @@
             }
 
             if (Vector3.Distance(listenerPosition, transform.position) < MAX_DIST &&
-                SkinwalkerModPersistent.Instance.TryGetSample(out AudioClip sample))
+                SkinwalkerModPersistent.Instance.TryGetSample(out AudioClip sample, out bool shouldDestroyAfterPlay))
             {
                 audioSource.PlayOneShot(sample);
+                if (shouldDestroyAfterPlay)
+                {
+                    SkinwalkerModPersistent.Instance.ScheduleDestroyAfterPlayback(sample);
+                }
             }
         }
 

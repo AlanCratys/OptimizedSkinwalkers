@@ -21,7 +21,61 @@
 
         public void SetConfigEntry(ConfigFile configFile, string sectionName, string description = "")
         {
-            configEntry = configFile.Bind(sectionName, cleanedName, defaultValue, description);
+            string resolvedDescription = string.IsNullOrEmpty(description)
+                ? GetDefaultDescription(EnemyType, cleanedName)
+                : description;
+            configEntry = configFile.Bind(sectionName, cleanedName, defaultValue, resolvedDescription);
+        }
+
+        private static string GetDefaultDescription(Type type, string englishName)
+        {
+            string chineseName = GetChineseNameForType(type);
+            if (!string.IsNullOrEmpty(chineseName))
+            {
+                return $"Allow {englishName} ({chineseName}) to mimic player voices.\n允许「{chineseName}」模仿玩家语音。";
+            }
+
+            return $"Allow {englishName} to mimic player voices.\n允许 {englishName} 模仿玩家语音。";
+        }
+
+        private static string GetChineseNameForType(Type type)
+        {
+            return type.Name switch
+            {
+                nameof(BaboonBirdAI) => "狒狒鹰",
+                nameof(ClaySurgeonAI) => "理发师",
+                nameof(FlowermanAI) => "小黑",
+                nameof(SandSpiderAI) => "蜘蛛",
+                nameof(ButlerEnemyAI) => "管家",
+                nameof(ButlerBeesEnemyAI) => "管家蜂",
+                nameof(CadaverBloomAI) => "尸花",
+                nameof(CadaverGrowthAI) => "尸菌",
+                nameof(SpringManAI) => "弹簧头",
+                nameof(RedLocustBees) => "电路蜂",
+                nameof(SandWormAI) => "利维坦/沙虫",
+                nameof(MouthDogAI) => "无眼犬",
+                nameof(ForestGiantAI) => "森林巨人",
+                nameof(DressGirlAI) => "小女孩",
+                nameof(GiantKiwiAI) => "巨型啄木鸟",
+                nameof(HoarderBugAI) => "囤积虫",
+                nameof(BlobAI) => "史莱姆",
+                nameof(JesterAI) => "小丑",
+                nameof(BushWolfEnemy) => "绑架狐",
+                nameof(LassoManAI) => "套索人",
+                nameof(CaveDwellerAI) => "食人虫/宝宝",
+                nameof(DoublewingAI) => "鳐鱼",
+                nameof(MaskedPlayerEnemy) => "面具人",
+                nameof(NutcrackerEnemyAI) => "胡桃夹子",
+                nameof(RadMechAI) => "机甲/老鸟",
+                nameof(PumaAI) => "菲奥帕兽",
+                nameof(DocileLocustBeesAI) => "蝗虫群",
+                nameof(CentipedeAI) => "抱脸虫",
+                nameof(PufferAI) => "孢子蜥蜴",
+                nameof(StingrayAI) => "死水黏鱼",
+                nameof(CrawlerAI) => "半身鱼",
+                nameof(FlowerSnakeEnemy) => "郁金香蛇",
+                _ => string.Empty
+            };
         }
 
         private string GetNameForType(Type type)
